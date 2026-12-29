@@ -1,0 +1,1324 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Pixel ID Card Generator</title>
+  <style>
+    :root {
+      --bg: #181a20;
+      --panel: #222630;
+      --panel-light: #2b303d;
+      --border: #0e1015;
+      --border-hi: #42495c;
+      --text: #f3f4f6;
+      --muted: #a1a8b8;
+      --accent: #5bbf4b;
+      --accent-dark: #38802c;
+      --accent-hi: #80e06e;
+      --danger: #d9534f;
+      --shadow: 0 6px 0 #0c0e12;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background-color: var(--bg);
+      background-image:
+        linear-gradient(rgba(255,255,255,0.025) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.025) 1px, transparent 1px);
+      background-size: 24px 24px;
+      color: var(--text);
+      font-family: var(--font-mono);
+      min-height: 100vh;
+    }
+
+    header {
+      padding: 18px 20px 10px;
+      max-width: 1120px;
+      margin: 0 auto;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .brand-icon {
+      width: 36px;
+      height: 36px;
+      background: var(--accent);
+      border: 3px solid var(--border);
+      box-shadow: inset 0 -6px 0 #5b432c, inset 0 4px 0 var(--accent-hi), 0 3px 0 #000;
+      image-rendering: pixelated;
+      flex-shrink: 0;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: 1.15rem;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      text-shadow: 2px 2px 0 #000;
+    }
+
+    .subtitle {
+      margin: 2px 0 0;
+      font-size: 0.78rem;
+      color: var(--muted);
+    }
+
+    .header-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .btn {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      padding: 9px 14px;
+      color: #fff;
+      background: #4b5563;
+      border: 3px solid var(--border);
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.22), inset 0 -3px 0 rgba(0,0,0,0.3), 0 3px 0 #000;
+      cursor: pointer;
+      transition: transform 0.06s ease;
+    }
+
+    .btn:hover {
+      filter: brightness(1.08);
+    }
+
+    .btn:active {
+      transform: translateY(2px);
+      box-shadow: inset 0 2px 0 rgba(0,0,0,0.2), 0 1px 0 #000;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0e1a0b;
+      text-shadow: 0 1px 0 rgba(255,255,255,0.35);
+      box-shadow: inset 0 3px 0 var(--accent-hi), inset 0 -3px 0 var(--accent-dark), 0 3px 0 #000;
+    }
+
+    .btn-reset {
+      background: #3a3f4e;
+      color: #e5e7eb;
+    }
+
+    .btn-story {
+      background: #b565d9;
+      color: #ffffff;
+      text-shadow: 1px 1px 0 rgba(0,0,0,0.45);
+      box-shadow: inset 0 3px 0 #d896f5, inset 0 -3px 0 #7b369e, 0 3px 0 #000;
+    }
+
+    main {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 10px 20px 36px;
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+      gap: 24px;
+      align-items: start;
+    }
+
+    @media (max-width: 860px) {
+      main {
+        grid-template-columns: 1fr;
+      }
+      .preview-sticky {
+        position: static !important;
+      }
+    }
+
+    .preview-sticky {
+      position: sticky;
+      top: 16px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .card-frame {
+      width: 100%;
+      max-width: 560px;
+      background: var(--panel);
+      border: 4px solid var(--border);
+      box-shadow: inset 0 3px 0 var(--border-hi), var(--shadow);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 10px;
+    }
+
+    #cardCanvas {
+      width: 100%;
+      height: auto;
+      display: block;
+      image-rendering: pixelated;
+      border: 3px solid var(--border);
+      background: #111;
+    }
+
+    .preview-hint {
+      font-size: 0.75rem;
+      color: var(--muted);
+      text-align: center;
+      line-height: 1.45;
+    }
+
+    .editor {
+      background: var(--panel);
+      border: 4px solid var(--border);
+      box-shadow: inset 0 3px 0 var(--border-hi), var(--shadow);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .tabs {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+    }
+
+    .tab-btn {
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      padding: 9px 6px;
+      border: 3px solid var(--border);
+      background: var(--panel-light);
+      color: var(--muted);
+      cursor: pointer;
+    }
+
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0e1a0b;
+      box-shadow: inset 0 3px 0 var(--accent-hi), inset 0 -3px 0 var(--accent-dark);
+    }
+
+    .tab-panel {
+      display: none;
+      flex-direction: column;
+      gap: 13px;
+    }
+
+    .tab-panel.active {
+      display: flex;
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .field-row {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 10px;
+    }
+
+    @media (max-width: 480px) {
+      .field-row {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    label {
+      font-size: 0.74rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      color: #cbd5e1;
+      letter-spacing: 0.04em;
+    }
+
+    input[type="text"],
+    textarea,
+    select {
+      width: 100%;
+      font-family: var(--font-mono);
+      font-size: 0.84rem;
+      color: var(--text);
+      background: #14171f;
+      border: 3px solid var(--border);
+      box-shadow: inset 0 2px 0 rgba(0,0,0,0.5);
+      padding: 8px 10px;
+      outline: none;
+    }
+
+    input[type="text"]:focus,
+    textarea:focus,
+    select:focus {
+      border-color: var(--accent);
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 60px;
+    }
+
+    input[type="range"] {
+      width: 100%;
+      accent-color: var(--accent);
+      cursor: pointer;
+    }
+
+    .range-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .badge {
+      background: #14171f;
+      border: 2px solid var(--border);
+      padding: 2px 7px;
+      font-size: 0.72rem;
+      color: var(--accent-hi);
+      font-weight: 700;
+    }
+
+    .swatch-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 7px;
+    }
+
+    .swatch {
+      width: 28px;
+      height: 28px;
+      border: 3px solid var(--border);
+      cursor: pointer;
+      box-shadow: inset 0 2px 0 rgba(255,255,255,0.25);
+    }
+
+    .swatch.selected {
+      outline: 3px solid #fff;
+      outline-offset: 1px;
+    }
+
+    .biome-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(112px, 1fr));
+      gap: 8px;
+    }
+
+    .biome-btn {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      font-weight: 700;
+      padding: 9px 6px;
+      color: #fff;
+      border: 3px solid var(--border);
+      cursor: pointer;
+      text-shadow: 1px 1px 0 #000;
+      box-shadow: inset 0 3px 0 rgba(255,255,255,0.22), inset 0 -3px 0 rgba(0,0,0,0.35);
+    }
+
+    .biome-btn.selected {
+      outline: 3px solid #fff;
+      outline-offset: 1px;
+    }
+
+    .item-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 7px;
+    }
+
+    .item-btn {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      padding: 8px 4px;
+      background: #14171f;
+      color: var(--muted);
+      border: 3px solid var(--border);
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+
+    .item-btn.selected {
+      background: #2f3d29;
+      color: #fff;
+      border-color: var(--accent);
+    }
+
+    .item-emoji {
+      font-size: 1.15rem;
+      line-height: 1;
+    }
+
+    .toast {
+      position: fixed;
+      bottom: 20px;
+      left: 50%;
+      transform: translateX(-50%) translateY(80px);
+      background: var(--accent);
+      color: #0e1a0b;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+      font-weight: 700;
+      padding: 10px 18px;
+      border: 3px solid var(--border);
+      box-shadow: 0 4px 0 #000;
+      opacity: 0;
+      pointer-events: none;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+      z-index: 50;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <div class="brand-icon" aria-hidden="true"></div>
+      <div>
+        <h1>Pixel ID Card</h1>
+        <p class="subtitle">Build a blocky Minecraft-style virtual ID card for your GitHub</p>
+      </div>
+    </div>
+    <div class="header-actions">
+      <button type="button" class="btn" id="randomizeBtn">Randomize</button>
+      <button type="button" class="btn btn-reset" id="resetBtn">Reset</button>
+      <button type="button" class="btn btn-story" id="storyDownloadBtn">Story 9:16 PNG</button>
+      <button type="button" class="btn btn-primary" id="downloadBtn">Download PNG</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="preview-sticky" aria-label="Live ID Card Preview">
+      <div class="card-frame">
+        <canvas id="cardCanvas" width="760" height="440"></canvas>
+      </div>
+      <p class="preview-hint">
+        Upload the downloaded PNG into your GitHub profile repo and reference it in your <code>README.md</code>, or push this file as <code>index.html</code> to host the generator on GitHub Pages.
+      </p>
+    </section>
+
+    <section class="editor" aria-label="Customize ID Card">
+      <div class="tabs" role="tablist">
+        <button type="button" class="tab-btn active" role="tab" data-tab="profile">Profile</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="avatar">Avatar</button>
+        <button type="button" class="tab-btn" role="tab" data-tab="style">Biome &amp; Gear</button>
+      </div>
+
+      <!-- PROFILE TAB -->
+      <div class="tab-panel active" id="tab-profile">
+        <div class="field-row">
+          <div class="field">
+            <label for="playerName">Name / Gamertag</label>
+            <input type="text" id="playerName" maxlength="20" placeholder="Your Name" />
+          </div>
+          <div class="field">
+            <label for="playerRole">Class / Role</label>
+            <input type="text" id="playerRole" maxlength="26" placeholder="CSE Student & Builder" />
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="playerLocation">Server / Location</label>
+            <input type="text" id="playerLocation" maxlength="22" placeholder="Earth-IN" />
+          </div>
+          <div class="field">
+            <div class="range-header">
+              <label for="playerLevel">XP Level</label>
+              <span class="badge" id="levelBadge">LVL 12</span>
+            </div>
+            <input type="range" id="playerLevel" min="1" max="99" value="12" />
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="playerDoing">What I've Been Doing</label>
+          <textarea id="playerDoing" maxlength="105" placeholder="Learning Git, practicing Python & C, and crafting my first web project."></textarea>
+        </div>
+
+        <div class="field">
+          <label for="playerQuest">Current Quest</label>
+          <input type="text" id="playerQuest" maxlength="52" placeholder="Shipping my first GitHub Pages site" />
+        </div>
+
+        <div class="field">
+          <label for="playerFact">Interesting Fact / Loot Note</label>
+          <input type="text" id="playerFact" maxlength="58" placeholder="Runs on chai, lo-fi beats & clean pixel grids" />
+        </div>
+      </div>
+
+      <!-- AVATAR TAB -->
+      <div class="tab-panel" id="tab-avatar">
+        <div class="field">
+          <label>Skin Tone</label>
+          <div class="swatch-row" id="skinSwatches"></div>
+        </div>
+
+        <div class="field">
+          <label>Hair Color</label>
+          <div class="swatch-row" id="hairSwatches"></div>
+        </div>
+
+        <div class="field">
+          <label>Eye Color</label>
+          <div class="swatch-row" id="eyeSwatches"></div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="hairStyle">Hairstyle</label>
+            <select id="hairStyle">
+              <option value="long">Long &amp; Bangs</option>
+              <option value="classic">Classic Blocky</option>
+              <option value="buns">Twin Buns</option>
+              <option value="curly">Curly Crown</option>
+              <option value="spiky">Spiky</option>
+            </select>
+          </div>
+          <div class="field">
+            <label for="accessory">Head Accessory</label>
+            <select id="accessory">
+              <option value="headphones">Pixel Headphones</option>
+              <option value="glasses">Retro Glasses</option>
+              <option value="flower">Flower Crown</option>
+              <option value="cap">Emerald Cap</option>
+              <option value="none">None</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="field">
+          <label>Shirt / Hoodie Color</label>
+          <div class="swatch-row" id="shirtSwatches"></div>
+        </div>
+      </div>
+
+      <!-- STYLE & GEAR TAB -->
+      <div class="tab-panel" id="tab-style">
+        <div class="field">
+          <label>Biome Theme</label>
+          <div class="biome-grid" id="biomeGrid"></div>
+        </div>
+
+        <div class="field">
+          <div class="range-header">
+            <label for="heartsRange">Energy Hearts</label>
+            <span class="badge" id="heartsBadge">5 / 5</span>
+          </div>
+          <input type="range" id="heartsRange" min="1" max="5" value="5" />
+        </div>
+
+        <div class="field">
+          <label>Hotbar Inventory (Pick up to 3)</label>
+          <div class="item-grid" id="itemGrid"></div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <script>
+    const SKIN_TONES = ['#f9d7b5', '#efc198', '#d99e71', '#b67a4d', '#8c5832', '#5b3920'];
+    const HAIR_COLORS = ['#1e1b18', '#4a2e1f', '#8c4b27', '#d19b3f', '#9b2c4e', '#4b3b8f', '#2b7a78', '#e2e8f0'];
+    const EYE_COLORS = ['#1d1d1f', '#3b6d4e', '#2d5fa3', '#734525', '#8b3fb8', '#158f99'];
+    const SHIRT_COLORS = ['#4f8a4b', '#3b6ea5', '#b84252', '#7c52a8', '#d98a2b', '#2e8b8b', '#374151', '#d96b98'];
+
+    const BIOMES = {
+      grassland: {
+        name: 'Grassland',
+        skyTop: '#5fa8e8',
+        skyBottom: '#a7daf7',
+        groundTop: '#5bbf4b',
+        groundDark: '#418e35',
+        dirt: '#7c5434',
+        dirtDark: '#5b3c24',
+        cardBg: '#23282f',
+        cardInner: '#191d23',
+        accent: '#6ad156',
+        accentDim: '#3f8a31',
+        tagBg: '#2f5e27',
+        cloud: '#f0f8ff'
+      },
+      cherry: {
+        name: 'Cherry Grove',
+        skyTop: '#8ecae6',
+        skyBottom: '#f8d7e8',
+        groundTop: '#6ab04c',
+        groundDark: '#4b8633',
+        dirt: '#7e5a44',
+        dirtDark: '#5c3f2e',
+        cardBg: '#2b2029',
+        cardInner: '#1f161e',
+        accent: '#f7a1c4',
+        accentDim: '#b85b83',
+        tagBg: '#6e324d',
+        cloud: '#fff5f9'
+      },
+      nether: {
+        name: 'Nether',
+        skyTop: '#3e1111',
+        skyBottom: '#782218',
+        groundTop: '#a32929',
+        groundDark: '#701818',
+        dirt: '#471e1e',
+        dirtDark: '#2e1111',
+        cardBg: '#241819',
+        cardInner: '#1a1011',
+        accent: '#ff8a3d',
+        accentDim: '#b84f18',
+        tagBg: '#6e2812',
+        cloud: '#5e231e'
+      },
+      ocean: {
+        name: 'Deep Ocean',
+        skyTop: '#0b2d52',
+        skyBottom: '#1c7293',
+        groundTop: '#35a79c',
+        groundDark: '#1f7872',
+        dirt: '#1d4d6b',
+        dirtDark: '#12334a',
+        cardBg: '#16242f',
+        cardInner: '#101a22',
+        accent: '#4de1d4',
+        accentDim: '#248f87',
+        tagBg: '#185461',
+        cloud: '#6cc4d6'
+      },
+      amethyst: {
+        name: 'Amethyst',
+        skyTop: '#1e1635',
+        skyBottom: '#432e6e',
+        groundTop: '#a364e8',
+        groundDark: '#6c39a8',
+        dirt: '#3c2a54',
+        dirtDark: '#261a38',
+        cardBg: '#201b2e',
+        cardInner: '#161221',
+        accent: '#c78dff',
+        accentDim: '#7f44bd',
+        tagBg: '#4c2b73',
+        cloud: '#8064b0'
+      }
+    };
+
+    const INVENTORY_ITEMS = [
+      { id: 'laptop', label: 'Code', emoji: '💻' },
+      { id: 'coffee', label: 'Chai', emoji: '☕' },
+      { id: 'art', label: 'Design', emoji: '🎨' },
+      { id: 'diamond', label: 'Diamond', emoji: '💎' },
+      { id: 'book', label: 'Study', emoji: '📖' },
+      { id: 'music', label: 'Lo-Fi', emoji: '🎧' },
+      { id: 'camera', label: 'Video', emoji: '🎬' },
+      { id: 'spark', label: 'Ideas', emoji: '✨' }
+    ];
+
+    const PRESET_FACTS = [
+      'Runs on chai, lo-fi beats & clean pixel grids',
+      'Spends 80% of time aligning things by 1px',
+      'Prefers dark mode in every realm',
+      'Unlocked: First commit without crying',
+      'Collects way too many fonts & color palettes',
+      'Building cool things one block at a time'
+    ];
+
+    const PRESET_DOING = [
+      'Learning Git, practicing Python & C, and crafting my first web project.',
+      'Exploring frontend polish, tiny web toys, and creative coding.',
+      'Balancing CSE coursework with visual design and weekend builds.',
+      'Turning messy sketchbook ideas into tiny pixel-art apps on GitHub.'
+    ];
+
+    const DEFAULT_STATE = {
+      name: 'PixelBuilder',
+      role: 'CSE Student & Creator',
+      location: 'Realm: Earth',
+      level: 12,
+      doing: 'Learning Git, practicing Python & C, and crafting my first visual web project.',
+      quest: 'Ship my first GitHub Pages site',
+      fact: 'Runs on chai, lo-fi beats & clean pixel grids',
+      skin: SKIN_TONES[1],
+      hair: HAIR_COLORS[0],
+      eyes: EYE_COLORS[0],
+      shirt: SHIRT_COLORS[3],
+      hairStyle: 'long',
+      accessory: 'headphones',
+      biome: 'cherry',
+      hearts: 5,
+      items: ['laptop', 'art', 'coffee']
+    };
+
+    let state = { ...DEFAULT_STATE, items: [...DEFAULT_STATE.items] };
+
+    const canvas = document.getElementById('cardCanvas');
+    const ctx = canvas.getContext('2d');
+    ctx.imageSmoothingEnabled = false;
+
+    function showToast(msg) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.classList.add('show');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => toast.classList.remove('show'), 2200);
+    }
+
+    function shadeHex(hex, amt) {
+      let c = hex.replace('#', '');
+      if (c.length === 3) c = c.split('').map(ch => ch + ch).join('');
+      const num = parseInt(c, 16);
+      let r = Math.min(255, Math.max(0, (num >> 16) + amt));
+      let g = Math.min(255, Math.max(0, ((num >> 8) & 0xff) + amt));
+      let b = Math.min(255, Math.max(0, (num & 0xff) + amt));
+      return '#' + ((1 << 24) + (r << 16) + (g << 8) + b).toString(16).slice(1);
+    }
+
+    function drawPixelRect(x, y, w, h, color) {
+      ctx.fillStyle = color;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function wrapText(text, maxWidth, font) {
+      ctx.font = font;
+      const words = (text || '').trim().split(/\s+/);
+      if (!words[0]) return [''];
+      const lines = [];
+      let line = words[0];
+      for (let i = 1; i < words.length; i++) {
+        const test = line + ' ' + words[i];
+        if (ctx.measureText(test).width > maxWidth) {
+          lines.push(line);
+          line = words[i];
+        } else {
+          line = test;
+        }
+      }
+      lines.push(line);
+      return lines;
+    }
+
+    function drawPixelHeart(x, y, s, filled) {
+      const grid = [
+        '0110110',
+        '1111111',
+        '1111111',
+        '0111110',
+        '0011100',
+        '0001000'
+      ];
+      for (let r = 0; r < grid.length; r++) {
+        for (let c = 0; c < grid[r].length; c++) {
+          if (grid[r][c] === '1') {
+            drawPixelRect(x + c * s, y + r * s, s, s, filled ? '#e63946' : '#3a3f4a');
+          }
+        }
+      }
+      if (filled) {
+        drawPixelRect(x + 1 * s, y + 1 * s, s, s, '#ff8fa3');
+      }
+    }
+
+    function drawPixelAvatar(x, y, size) {
+      // 12x12 pixel grid centered in avatar frame
+      const p = size / 12;
+      const skin = state.skin;
+      const skinDark = shadeHex(skin, -22);
+      const hair = state.hair;
+      const hairLight = shadeHex(hair, 26);
+      const hairDark = shadeHex(hair, -26);
+      const shirt = state.shirt;
+      const shirtDark = shadeHex(shirt, -28);
+      const eye = state.eyes;
+
+      // Subtle avatar background
+      const b = BIOMES[state.biome];
+      drawPixelRect(x, y, size, size, b.skyBottom);
+      drawPixelRect(x, y + size * 0.68, size, size * 0.32, b.groundTop);
+      drawPixelRect(x, y + size * 0.84, size, size * 0.16, b.dirt);
+
+      // Shoulders / shirt (rows 9-11)
+      drawPixelRect(x + 2 * p, y + 9 * p, 8 * p, 3 * p, shirt);
+      drawPixelRect(x + 2 * p, y + 9 * p, 1 * p, 3 * p, shirtDark);
+      drawPixelRect(x + 9 * p, y + 9 * p, 1 * p, 3 * p, shirtDark);
+      drawPixelRect(x + 5 * p, y + 9 * p, 2 * p, 1 * p, skinDark); // collar
+
+      // Head base (8x8 centered at col 2..9, row 2..9)
+      drawPixelRect(x + 2 * p, y + 2 * p, 8 * p, 7 * p, skin);
+      // Slight cheek/chin shadow
+      drawPixelRect(x + 2 * p, y + 8 * p, 8 * p, 1 * p, skinDark);
+
+      // Cute blush
+      drawPixelRect(x + 3 * p, y + 6.5 * p, 1 * p, 0.7 * p, 'rgba(235, 110, 120, 0.45)');
+      drawPixelRect(x + 8 * p, y + 6.5 * p, 1 * p, 0.7 * p, 'rgba(235, 110, 120, 0.45)');
+
+      // Eyes
+      drawPixelRect(x + 3 * p, y + 5 * p, 1 * p, 2 * p, '#ffffff');
+      drawPixelRect(x + 4 * p, y + 5 * p, 1 * p, 2 * p, eye);
+      drawPixelRect(x + 4 * p, y + 5 * p, 0.5 * p, 0.6 * p, '#ffffff');
+
+      drawPixelRect(x + 8 * p, y + 5 * p, 1 * p, 2 * p, '#ffffff');
+      drawPixelRect(x + 7 * p, y + 5 * p, 1 * p, 2 * p, eye);
+      drawPixelRect(x + 7 * p, y + 5 * p, 0.5 * p, 0.6 * p, '#ffffff');
+
+      // Mouth
+      drawPixelRect(x + 5 * p, y + 7.4 * p, 2 * p, 0.7 * p, shadeHex(skin, -52));
+
+      // Hair styles
+      if (state.hairStyle === 'long') {
+        drawPixelRect(x + 1.5 * p, y + 1.5 * p, 9 * p, 2 * p, hair);
+        drawPixelRect(x + 2 * p, y + 3.5 * p, 2 * p, 1 * p, hair);
+        drawPixelRect(x + 8 * p, y + 3.5 * p, 2 * p, 1 * p, hair);
+        drawPixelRect(x + 1 * p, y + 3 * p, 1.4 * p, 7 * p, hairDark);
+        drawPixelRect(x + 9.6 * p, y + 3 * p, 1.4 * p, 7 * p, hairDark);
+        drawPixelRect(x + 3 * p, y + 1.8 * p, 2 * p, 0.6 * p, hairLight);
+      } else if (state.hairStyle === 'classic') {
+        drawPixelRect(x + 2 * p, y + 1.5 * p, 8 * p, 2 * p, hair);
+        drawPixelRect(x + 2 * p, y + 3.5 * p, 1 * p, 1.5 * p, hairDark);
+        drawPixelRect(x + 9 * p, y + 3.5 * p, 1 * p, 1.5 * p, hairDark);
+        drawPixelRect(x + 3 * p, y + 2 * p, 3 * p, 0.6 * p, hairLight);
+      } else if (state.hairStyle === 'buns') {
+        drawPixelRect(x + 0.5 * p, y + 0.6 * p, 2.5 * p, 2.5 * p, hairDark);
+        drawPixelRect(x + 9 * p, y + 0.6 * p, 2.5 * p, 2.5 * p, hairDark);
+        drawPixelRect(x + 2 * p, y + 1.8 * p, 8 * p, 2 * p, hair);
+        drawPixelRect(x + 2 * p, y + 3.5 * p, 1.5 * p, 1 * p, hair);
+        drawPixelRect(x + 8.5 * p, y + 3.5 * p, 1.5 * p, 1 * p, hair);
+        drawPixelRect(x + 4 * p, y + 2 * p, 2 * p, 0.6 * p, hairLight);
+      } else if (state.hairStyle === 'curly') {
+        drawPixelRect(x + 1 * p, y + 1 * p, 10 * p, 2.5 * p, hair);
+        drawPixelRect(x + 0.6 * p, y + 2 * p, 1.6 * p, 3 * p, hairDark);
+        drawPixelRect(x + 9.8 * p, y + 2 * p, 1.6 * p, 3 * p, hairDark);
+        drawPixelRect(x + 3 * p, y + 1.3 * p, 1.5 * p, 0.7 * p, hairLight);
+        drawPixelRect(x + 6.5 * p, y + 1.6 * p, 1.5 * p, 0.7 * p, hairLight);
+        drawPixelRect(x + 2 * p, y + 3.3 * p, 8 * p, 0.8 * p, hair);
+      } else if (state.hairStyle === 'spiky') {
+        drawPixelRect(x + 2 * p, y + 2 * p, 8 * p, 1.6 * p, hair);
+        drawPixelRect(x + 2.5 * p, y + 0.6 * p, 1.5 * p, 1.6 * p, hair);
+        drawPixelRect(x + 5.2 * p, y + 0.3 * p, 1.8 * p, 2 * p, hairLight);
+        drawPixelRect(x + 8 * p, y + 0.8 * p, 1.5 * p, 1.4 * p, hair);
+      }
+
+      // Accessories
+      if (state.accessory === 'headphones') {
+        drawPixelRect(x + 1.6 * p, y + 1.1 * p, 8.8 * p, 0.9 * p, '#2b2d42');
+        drawPixelRect(x + 1 * p, y + 4 * p, 1.3 * p, 3 * p, '#1b1d2b');
+        drawPixelRect(x + 9.7 * p, y + 4 * p, 1.3 * p, 3 * p, '#1b1d2b');
+        drawPixelRect(x + 1.2 * p, y + 4.7 * p, 0.9 * p, 1.6 * p, b.accent);
+        drawPixelRect(x + 9.9 * p, y + 4.7 * p, 0.9 * p, 1.6 * p, b.accent);
+      } else if (state.accessory === 'glasses') {
+        ctx.strokeStyle = '#111827';
+        ctx.lineWidth = Math.max(2, p * 0.45);
+        ctx.strokeRect(x + 2.7 * p, y + 4.7 * p, 2.6 * p, 2.4 * p);
+        ctx.strokeRect(x + 6.7 * p, y + 4.7 * p, 2.6 * p, 2.4 * p);
+        drawPixelRect(x + 5.3 * p, y + 5.6 * p, 1.4 * p, 0.5 * p, '#111827');
+      } else if (state.accessory === 'flower') {
+        drawPixelRect(x + 2 * p, y + 1.8 * p, 8 * p, 0.8 * p, '#4ca64c');
+        drawPixelRect(x + 3 * p, y + 1.2 * p, 1.2 * p, 1.2 * p, '#ff8fab');
+        drawPixelRect(x + 3.4 * p, y + 1.6 * p, 0.4 * p, 0.4 * p, '#ffe066');
+        drawPixelRect(x + 5.4 * p, y + 1 * p, 1.2 * p, 1.2 * p, '#ffffff');
+        drawPixelRect(x + 5.8 * p, y + 1.4 * p, 0.4 * p, 0.4 * p, '#ffe066');
+        drawPixelRect(x + 7.8 * p, y + 1.3 * p, 1.2 * p, 1.2 * p, '#ffd166');
+        drawPixelRect(x + 8.2 * p, y + 1.7 * p, 0.4 * p, 0.4 * p, '#e76f51');
+      } else if (state.accessory === 'cap') {
+        drawPixelRect(x + 1.6 * p, y + 1.2 * p, 8.8 * p, 2.1 * p, '#2b9348');
+        drawPixelRect(x + 2 * p, y + 1.5 * p, 4 * p, 0.8 * p, '#55a630');
+        drawPixelRect(x + 2 * p, y + 3.1 * p, 9.5 * p, 0.9 * p, '#1b6630');
+      }
+
+      // Outer pixel border
+      ctx.strokeStyle = '#0d0f14';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(x, y, size, size);
+    }
+
+    function drawCard() {
+      const W = canvas.width;
+      const H = canvas.height;
+      const b = BIOMES[state.biome];
+
+      // Card base & outer border
+      drawPixelRect(0, 0, W, H, '#0c0e12');
+      drawPixelRect(8, 8, W - 16, H - 16, b.cardBg);
+
+      // Inner subtle top highlight
+      drawPixelRect(8, 8, W - 16, 4, 'rgba(255,255,255,0.12)');
+      drawPixelRect(8, H - 12, W - 16, 4, 'rgba(0,0,0,0.4)');
+
+      // Banner header (sky + pixel clouds + blocky ground)
+      const bannerH = 92;
+      drawPixelRect(16, 16, W - 32, bannerH, b.skyTop);
+      drawPixelRect(16, 52, W - 32, bannerH - 36, b.skyBottom);
+
+      // Blocky clouds / glow
+      drawPixelRect(180, 30, 64, 14, b.cloud);
+      drawPixelRect(194, 22, 34, 10, b.cloud);
+      drawPixelRect(470, 26, 78, 12, b.cloud);
+      drawPixelRect(496, 18, 30, 10, b.cloud);
+      drawPixelRect(620, 44, 48, 10, b.cloud);
+
+      // Ground layer inside banner
+      const groundY = 16 + bannerH - 22;
+      for (let gx = 16; gx < W - 16; gx += 16) {
+        const w = Math.min(16, W - 16 - gx);
+        drawPixelRect(gx, groundY, w, 10, gx % 32 === 0 ? b.groundTop : b.groundDark);
+        drawPixelRect(gx, groundY + 10, w, 12, gx % 32 === 0 ? b.dirt : b.dirtDark);
+      }
+
+      // Tiny corner biome badge in banner
+      ctx.font = 'bold 13px ui-monospace, monospace';
+      const biomeText = b.name.toUpperCase() + ' • ' + (state.location || 'REALM');
+      const btW = ctx.measureText(biomeText).width + 20;
+      drawPixelRect(W - 28 - btW, 28, btW, 26, 'rgba(12,14,18,0.72)');
+      ctx.fillStyle = '#ffffff';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(biomeText, W - 18 - btW, 41);
+
+      // Left-side ID badge label in banner
+      ctx.fillStyle = '#0c0e12';
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.fillText('VIRTUAL PIXEL ID', 29, 39);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText('VIRTUAL PIXEL ID', 28, 38);
+
+      // Avatar overlapping banner
+      drawPixelAvatar(34, 56, 136);
+
+      // Name + role header next to avatar
+      const infoX = 194;
+      const nameText = (state.name || 'Player').toUpperCase();
+      ctx.font = 'bold 34px ui-monospace, monospace';
+      ctx.fillStyle = '#0c0e12';
+      ctx.fillText(nameText, infoX + 2, 136 + 2);
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(nameText, infoX, 136);
+
+      // Role tag pill
+      const roleText = state.role || 'Creator';
+      ctx.font = 'bold 14px ui-monospace, monospace';
+      const roleW = Math.min(360, ctx.measureText(roleText).width + 20);
+      drawPixelRect(infoX, 160, roleW, 28, b.tagBg);
+      ctx.strokeStyle = b.accent;
+      ctx.lineWidth = 2;
+      ctx.strokeRect(infoX, 160, roleW, 28);
+      ctx.fillStyle = b.accent;
+      ctx.fillText(roleText, infoX + 10, 174);
+
+      // XP Level badge on the right
+      const lvlBoxW = 104;
+      const lvlBoxX = W - 34 - lvlBoxW;
+      drawPixelRect(lvlBoxX, 124, lvlBoxW, 56, b.cardInner);
+      ctx.strokeStyle = b.accentDim;
+      ctx.lineWidth = 3;
+      ctx.strokeRect(lvlBoxX, 124, lvlBoxW, 56);
+      ctx.textAlign = 'center';
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.fillStyle = '#a1a8b8';
+      ctx.fillText('XP LEVEL', lvlBoxX + lvlBoxW / 2, 140);
+      ctx.font = 'bold 26px ui-monospace, monospace';
+      ctx.fillStyle = b.accent;
+      ctx.fillText(String(state.level), lvlBoxX + lvlBoxW / 2, 164);
+      ctx.textAlign = 'left';
+
+      // Hearts bar below avatar
+      drawPixelRect(34, 206, 136, 36, b.cardInner);
+      ctx.strokeStyle = '#0c0e12';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(34, 206, 136, 36);
+      for (let i = 0; i < 5; i++) {
+        drawPixelHeart(43 + i * 24, 215, 3, i < state.hearts);
+      }
+
+      // Main bio card panel (What I've been doing)
+      const panelX = 194;
+      const panelY = 206;
+      const panelW = W - 34 - panelX;
+      const panelH = 114;
+      drawPixelRect(panelX, panelY, panelW, panelH, b.cardInner);
+      ctx.strokeStyle = '#0c0e12';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(panelX, panelY, panelW, panelH);
+
+      ctx.font = 'bold 12px ui-monospace, monospace';
+      ctx.fillStyle = b.accent;
+      ctx.fillText("WHAT I'VE BEEN DOING", panelX + 14, panelY + 20);
+
+      ctx.fillStyle = '#e5e7eb';
+      const doingLines = wrapText(state.doing, panelW - 28, '15px ui-monospace, monospace').slice(0, 3);
+      doingLines.forEach((ln, idx) => {
+        ctx.fillText(ln, panelX + 14, panelY + 46 + idx * 22);
+      });
+
+      // Hotbar inventory under hearts
+      drawPixelRect(34, 256, 136, 64, b.cardInner);
+      ctx.strokeStyle = '#0c0e12';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(34, 256, 136, 64);
+      ctx.font = 'bold 10px ui-monospace, monospace';
+      ctx.fillStyle = '#9ca3af';
+      ctx.fillText('HOTBAR', 44, 270);
+
+      for (let slot = 0; slot < 3; slot++) {
+        const sx = 43 + slot * 41;
+        const sy = 278;
+        drawPixelRect(sx, sy, 35, 35, '#2b303c');
+        ctx.strokeStyle = '#0c0e12';
+        ctx.lineWidth = 2;
+        ctx.strokeRect(sx, sy, 35, 35);
+        const itemId = state.items[slot];
+        const found = INVENTORY_ITEMS.find(it => it.id === itemId);
+        if (found) {
+          ctx.font = '20px sans-serif';
+          ctx.textAlign = 'center';
+          ctx.textBaseline = 'middle';
+          ctx.fillText(found.emoji, sx + 17.5, sy + 18.5);
+          ctx.textAlign = 'left';
+        }
+      }
+
+      // Bottom quest + fun fact strip
+      const botY = 336;
+      const botH = 82;
+      drawPixelRect(34, botY, W - 68, botH, b.cardInner);
+      ctx.strokeStyle = '#0c0e12';
+      ctx.lineWidth = 3;
+      ctx.strokeRect(34, botY, W - 68, botH);
+
+      // Divider
+      drawPixelRect(380, botY + 12, 3, botH - 24, '#2d3342');
+
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.fillStyle = b.accent;
+      ctx.fillText('CURRENT QUEST', 50, botY + 23);
+      ctx.fillStyle = '#f3f4f6';
+      const qLines = wrapText(state.quest, 315, 'bold 14px ui-monospace, monospace').slice(0, 2);
+      qLines.forEach((ln, i) => ctx.fillText(ln, 50, botY + 46 + i * 19));
+
+      ctx.font = 'bold 11px ui-monospace, monospace';
+      ctx.fillStyle = '#f6c453';
+      ctx.fillText('FUN FACT / LOOT NOTE', 398, botY + 23);
+      ctx.fillStyle = '#e5e7eb';
+      const fLines = wrapText(state.fact, 310, '14px ui-monospace, monospace').slice(0, 2);
+      fLines.forEach((ln, i) => ctx.fillText(ln, 398, botY + 46 + i * 19));
+    }
+
+    function renderSwatches(containerId, palette, key) {
+      const el = document.getElementById(containerId);
+      el.innerHTML = '';
+      palette.forEach(color => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'swatch' + (state[key] === color ? ' selected' : '');
+        btn.style.background = color;
+        btn.setAttribute('aria-label', `${key} ${color}`);
+        btn.addEventListener('click', () => {
+          state[key] = color;
+          renderSwatches(containerId, palette, key);
+          drawCard();
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function renderBiomes() {
+      const el = document.getElementById('biomeGrid');
+      el.innerHTML = '';
+      Object.entries(BIOMES).forEach(([id, b]) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'biome-btn' + (state.biome === id ? ' selected' : '');
+        btn.style.background = `linear-gradient(180deg, ${b.skyTop} 0%, ${b.groundTop} 100%)`;
+        btn.textContent = b.name;
+        btn.addEventListener('click', () => {
+          state.biome = id;
+          renderBiomes();
+          drawCard();
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function renderItems() {
+      const el = document.getElementById('itemGrid');
+      el.innerHTML = '';
+      INVENTORY_ITEMS.forEach(item => {
+        const active = state.items.includes(item.id);
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.className = 'item-btn' + (active ? ' selected' : '');
+        btn.innerHTML = `<span class="item-emoji">${item.emoji}</span><span>${item.label}</span>`;
+        btn.addEventListener('click', () => {
+          if (state.items.includes(item.id)) {
+            state.items = state.items.filter(id => id !== item.id);
+          } else {
+            if (state.items.length >= 3) {
+              state.items.shift();
+            }
+            state.items.push(item.id);
+          }
+          renderItems();
+          drawCard();
+        });
+        el.appendChild(btn);
+      });
+    }
+
+    function syncInputsFromState() {
+      document.getElementById('playerName').value = state.name;
+      document.getElementById('playerRole').value = state.role;
+      document.getElementById('playerLocation').value = state.location;
+      document.getElementById('playerLevel').value = state.level;
+      document.getElementById('levelBadge').textContent = 'LVL ' + state.level;
+      document.getElementById('playerDoing').value = state.doing;
+      document.getElementById('playerQuest').value = state.quest;
+      document.getElementById('playerFact').value = state.fact;
+      document.getElementById('hairStyle').value = state.hairStyle;
+      document.getElementById('accessory').value = state.accessory;
+      document.getElementById('heartsRange').value = state.hearts;
+      document.getElementById('heartsBadge').textContent = `${state.hearts} / 5`;
+
+      renderSwatches('skinSwatches', SKIN_TONES, 'skin');
+      renderSwatches('hairSwatches', HAIR_COLORS, 'hair');
+      renderSwatches('eyeSwatches', EYE_COLORS, 'eyes');
+      renderSwatches('shirtSwatches', SHIRT_COLORS, 'shirt');
+      renderBiomes();
+      renderItems();
+      drawCard();
+    }
+
+    // Tabs
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
+        btn.classList.add('active');
+        document.getElementById('tab-' + btn.dataset.tab).classList.add('active');
+      });
+    });
+
+    // Bind text/range/select inputs
+    function bindInput(id, key, transform) {
+      const el = document.getElementById(id);
+      el.addEventListener('input', () => {
+        state[key] = transform ? transform(el.value) : el.value;
+        if (key === 'level') {
+          document.getElementById('levelBadge').textContent = 'LVL ' + state.level;
+        }
+        if (key === 'hearts') {
+          document.getElementById('heartsBadge').textContent = `${state.hearts} / 5`;
+        }
+        drawCard();
+      });
+    }
+
+    bindInput('playerName', 'name');
+    bindInput('playerRole', 'role');
+    bindInput('playerLocation', 'location');
+    bindInput('playerLevel', 'level', v => Number(v));
+    bindInput('playerDoing', 'doing');
+    bindInput('playerQuest', 'quest');
+    bindInput('playerFact', 'fact');
+    bindInput('hairStyle', 'hairStyle');
+    bindInput('accessory', 'accessory');
+    bindInput('heartsRange', 'hearts', v => Number(v));
+
+    // Randomize
+    function pick(arr) {
+      return arr[Math.floor(Math.random() * arr.length)];
+    }
+
+    document.getElementById('randomizeBtn').addEventListener('click', () => {
+      const biomeKeys = Object.keys(BIOMES);
+      const shuffledItems = [...INVENTORY_ITEMS].sort(() => Math.random() - 0.5).slice(0, 3).map(i => i.id);
+      state.skin = pick(SKIN_TONES);
+      state.hair = pick(HAIR_COLORS);
+      state.eyes = pick(EYE_COLORS);
+      state.shirt = pick(SHIRT_COLORS);
+      state.hairStyle = pick(['long', 'classic', 'buns', 'curly', 'spiky']);
+      state.accessory = pick(['headphones', 'glasses', 'flower', 'cap', 'none']);
+      state.biome = pick(biomeKeys);
+      state.level = Math.floor(Math.random() * 40) + 5;
+      state.hearts = Math.floor(Math.random() * 3) + 3;
+      state.doing = pick(PRESET_DOING);
+      state.fact = pick(PRESET_FACTS);
+      state.items = shuffledItems;
+      syncInputsFromState();
+      showToast('Randomized your pixel ID!');
+    });
+
+    // Reset
+    document.getElementById('resetBtn').addEventListener('click', () => {
+      state = { ...DEFAULT_STATE, items: [...DEFAULT_STATE.items] };
+      syncInputsFromState();
+      showToast('Card reset to defaults');
+    });
+
+    function downloadCanvasPng(targetCanvas, filename, toastMsg) {
+      const link = document.createElement('a');
+      link.download = filename;
+      link.href = targetCanvas.toDataURL('image/png');
+      document.body.appendChild(link);
+      link.click();
+      document.body.removeChild(link);
+      showToast(toastMsg);
+    }
+
+    function getSafeName() {
+      return (state.name || 'pixel-id').toLowerCase().replace(/[^a-z0-9-_]/g, '-').replace(/-+/g, '-') || 'pixel-id';
+    }
+
+    // Download regular card PNG
+    document.getElementById('downloadBtn').addEventListener('click', () => {
+      drawCard();
+      downloadCanvasPng(canvas, `${getSafeName()}-card.png`, 'Saved card PNG!');
+    });
+
+    // Download Instagram Story 9:16 PNG (1080x1920)
+    document.getElementById('storyDownloadBtn').addEventListener('click', () => {
+      drawCard();
+      const W = 1080;
+      const H = 1920;
+      const sCanvas = document.createElement('canvas');
+      sCanvas.width = W;
+      sCanvas.height = H;
+      const sCtx = sCanvas.getContext('2d');
+      sCtx.imageSmoothingEnabled = false;
+
+      const b = BIOMES[state.biome];
+
+      // Sky gradient bands (blocky retro look)
+      const bands = 12;
+      for (let i = 0; i < bands; i++) {
+        const t = i / (bands - 1);
+        sCtx.fillStyle = i < 5 ? b.skyTop : (i < 9 ? b.skyBottom : b.cardBg);
+        sCtx.globalAlpha = 1;
+        sCtx.fillRect(0, Math.floor((H * i) / bands), W, Math.ceil(H / bands) + 1);
+        if (i >= 9 && t > 0) {
+          sCtx.fillStyle = 'rgba(0,0,0,0.18)';
+          sCtx.fillRect(0, Math.floor((H * i) / bands), W, Math.ceil(H / bands) + 1);
+        }
+      }
+
+      // Subtle dark pixel grid overlay
+      sCtx.fillStyle = 'rgba(12, 14, 18, 0.08)';
+      for (let gx = 0; gx < W; gx += 36) sCtx.fillRect(gx, 0, 2, H);
+      for (let gy = 0; gy < H; gy += 36) sCtx.fillRect(0, gy, W, 2);
+
+      // Soft dark atmospheric vignette panel behind card area
+      sCtx.fillStyle = 'rgba(12, 14, 18, 0.42)';
+      sCtx.fillRect(0, 0, W, H);
+
+      // Blocky pixel clouds near top
+      const drawCloud = (cx, cy, cw, ch) => {
+        sCtx.fillStyle = b.cloud;
+        sCtx.fillRect(cx, cy, cw, ch);
+        sCtx.fillRect(cx + Math.round(cw * 0.2), cy - Math.round(ch * 0.65), Math.round(cw * 0.55), Math.round(ch * 0.7));
+      };
+      drawCloud(90, 180, 190, 38);
+      drawCloud(760, 240, 220, 42);
+      drawCloud(130, 1290, 160, 34);
+      drawCloud(790, 1240, 200, 36);
+
+      // Top header badge
+      sCtx.textAlign = 'center';
+      sCtx.textBaseline = 'middle';
+      sCtx.fillStyle = '#0c0e12';
+      sCtx.fillRect(W / 2 - 250, 290, 500, 68);
+      sCtx.strokeStyle = b.accent;
+      sCtx.lineWidth = 5;
+      sCtx.strokeRect(W / 2 - 250, 290, 500, 68);
+      sCtx.font = 'bold 28px ui-monospace, monospace';
+      sCtx.fillStyle = b.accent;
+      sCtx.fillText('VIRTUAL PIXEL ID', W / 2, 325);
+
+      // Big headline
+      const titleText = 'MEET ' + (state.name || 'PLAYER').toUpperCase();
+      sCtx.font = 'bold 58px ui-monospace, monospace';
+      sCtx.fillStyle = '#0c0e12';
+      sCtx.fillText(titleText, W / 2 + 5, 435 + 5);
+      sCtx.fillStyle = '#ffffff';
+      sCtx.fillText(titleText, W / 2, 435);
+
+      sCtx.font = 'bold 26px ui-monospace, monospace';
+      sCtx.fillStyle = '#e5e7eb';
+      sCtx.fillText((b.name.toUpperCase() + '  •  XP LVL ' + state.level), W / 2, 496);
+
+      // Centered crisp card (scaled up from 760x440 -> 980x567)
+      const cardW = 980;
+      const cardH = Math.round((canvas.height / canvas.width) * cardW);
+      const cardX = Math.round((W - cardW) / 2);
+      const cardY = 610;
+
+      // Hard pixel drop shadow behind card
+      sCtx.fillStyle = 'rgba(0, 0, 0, 0.72)';
+      sCtx.fillRect(cardX + 14, cardY + 14, cardW, cardH);
+
+      sCtx.drawImage(canvas, cardX, cardY, cardW, cardH);
+
+      // Accent frame around card
+      sCtx.strokeStyle = b.accent;
+      sCtx.lineWidth = 6;
+      sCtx.strokeRect(cardX - 3, cardY - 3, cardW + 6, cardH + 6);
+
+      // Quick story highlight panel below card
+      const infoY = cardY + cardH + 74;
+      sCtx.fillStyle = b.cardInner;
+      sCtx.fillRect(cardX + 40, infoY, cardW - 80, 148);
+      sCtx.strokeStyle = '#0c0e12';
+      sCtx.lineWidth = 6;
+      sCtx.strokeRect(cardX + 40, infoY, cardW - 80, 148);
+
+      sCtx.font = 'bold 22px ui-monospace, monospace';
+      sCtx.fillStyle = '#f6c453';
+      sCtx.fillText('MAKE YOUR OWN PIXEL ID', W / 2, infoY + 46);
+
+      sCtx.font = '24px ui-monospace, monospace';
+      sCtx.fillStyle = '#f3f4f6';
+      sCtx.fillText('What biome & RPG class would you spawn in?', W / 2, infoY + 96);
+
+      // Blocky Minecraft ground along bottom of Story
+      const gTopY = H - 150;
+      const blockSize = 45;
+      for (let gx = 0; gx < W; gx += blockSize) {
+        sCtx.fillStyle = (gx / blockSize) % 2 === 0 ? b.groundTop : b.groundDark;
+        sCtx.fillRect(gx, gTopY, blockSize, 42);
+        sCtx.fillStyle = (gx / blockSize) % 2 === 0 ? b.dirt : b.dirtDark;
+        sCtx.fillRect(gx, gTopY + 42, blockSize, H - (gTopY + 42));
+      }
+      // Little grass lip highlight
+      sCtx.fillStyle = 'rgba(255,255,255,0.22)';
+      sCtx.fillRect(0, gTopY, W, 6);
+
+      downloadCanvasPng(sCanvas, `${getSafeName()}-story-9x16.png`, 'Saved 9:16 Story PNG!');
+    });
+
+    syncInputsFromState();
+  </script>
+</body>
+</html>
