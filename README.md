@@ -3,7 +3,8 @@
 A Minecraft-inspired virtual ID card generator where you can build a blocky pixel avatar, pick your biome, customize your quest & fun fact, and export your card in seconds.
 
 **Try it live:** https://anvikshanegi.github.io/pixel-id-card/
-[pixelbuilder-card.png]
+<img width="760" height="440" alt="pixelbuilder-card" src="https://github.com/user-attachments/assets/ec2a40c3-e7fb-4ce5-a0b2-11af4379a2bd" />
+
 
 ## Features
 - Live pixel-art avatar customizer (skin tone, hair, eyes, accessories, shirt)
